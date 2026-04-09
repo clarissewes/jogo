@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HobbySpark • Faísca de Hobby</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@500&amp;display=swap');
+        
+        :root {
+            --gradient: linear-gradient(135deg, #9C1234, #0A2540);
+        }
+        
+        * {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        
+        .logo-svg {
+            animation: spark 2s infinite alternate ease-in-out;
+        }
+        
+        @keyframes spark {
+            from { filter: drop-shadow(0 0 8px #FFDD57); }
+            to { filter: drop-shadow(0 0 20px #FFDD57); }
+        }
+        
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 25px 25px 0 -10px rgb(156 18 52);
+        }
+        
+        .tab-active {
+            border-bottom: 4px solid #FFDD57;
+            color: #FFDD57;
+        }
+        
+        .question-container {
+            animation: fadeIn 0.4s ease forwards;
+        }
+        
+        .result-glow {
+            animation: resultPop 0.6s ease forwards;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-[#9C1234] via-[#0A2540] to-[#001F3F] text-white font-sans">
+    <!-- NAVBAR -->
+    <nav class="bg-black/30 backdrop-blur-lg border-b border-white/10 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <svg class="logo-svg w-12 h-12" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Lâmpada estilizada -->
+                    <path d="M60 20 Q35 45 35 75 Q35 95 50 105 L70 105 Q85 95 85 75 Q85 45 60 20Z" fill="#FFDD57" stroke="#0A2540" stroke-width="12"/>
+                    <!-- Base da lâmpada -->
+                    <rect x="48" y="105" width="24" height="12" rx="3" fill="#0A2540"/>
+                    <!-- Chama / estrela no topo -->
+                    <path d="M45 25 L55 8 L65 25 L75 18 L68 32 L80 35 L60 40 L55 55 L52 38 Z" fill="#FF4500"/>
+                    <!-- Ícones sutis de hobbies dentro da lâmpada -->
+                    <!-- Pincel -->
+                    <path d="M42 65 L50 72 L55 65" stroke="#0A2540" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Bola -->
+                    <circle cx="72" cy="68" r="6" fill="none" stroke="#0A2540" stroke-width="4"/>
+                    <!-- Nota musical -->
+                    <path d="M78 55 L78 72 L85 72 L85 58" stroke="#0A2540" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+                <div>
+                    <h1 class="text-3xl font-bold tracking-[-1px]" style="font-family: 'Space Grotesk', sans-serif;">HobbySpark</h1>
+                    <p class="text-xs text-amber-300 -mt-1">Faísca de Hobby 🔥</p>
+                </div>
+            </div>
+
+            <!-- Menu de abas -->
+            <div class="hidden md:flex items-center gap-8 text-lg font-medium">
+                <button onclick="showTab(0)" id="tab-0" class="tab-active flex items-center gap-1 hover:text-amber-300">
+                    <span>🏠</span> Início
+                </button>
+                <button onclick="showTab(1)" id="tab-1" class="flex items-center gap-1 hover:text-amber-300">
+                    <span>🧪</span> Teste
+                </button>
+                <button onclick="showTab(2)" id="tab-2" class="flex items-center gap-1 hover:text-amber-300">
+                    <span>🎯</span> Hobbies
+                </button>
+                <button onclick="showTab(3)" id="tab-3" class="flex items-center gap-1 hover:text-amber-300">
+                    <span>📅</span> Desafio da Semana
+                </button>
+                <button onclick="showTab(4)" id="tab-4" class="flex items-center gap-1 hover:text-amber-300">
+                    <span>📖</span> Diário
+                </button>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <!-- Toggle modo escuro / claro -->
+                <button onclick="toggleDarkMode()" class="w-10 h-10 bg-white/10 hover:bg-white/20 rounded-2xl flex items-center justify-center text-2xl">
+                    🌗
+                </button>
+                
+                <!-- Botão offline -->
+                <div onclick="toggleOffline()" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-4 py-2 rounded-3xl text-sm font-medium cursor-pointer">
+                    <span id="offline-dot" class="w-3 h-3 bg-green-400 rounded-full animate-pulse"></span>
+                    <span id="offline-text">Online</span>
+                </div>
+
+                <!-- Perfil fake -->
+                <div class="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-3xl">
+                    <div class="w-8 h-8 bg-amber-300 text-black rounded-2xl flex items-center justify-center text-xl">👩‍🎨</div>
+                    <span class="font-medium">Clarisse</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <header class="max-w-7xl mx-auto px-6 pt-16 pb-12">
+        <div class="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+                <div class="inline-flex items-center gap-2 bg-white/10 text-amber-300 px-6 py-2 rounded-3xl text-sm font-medium mb-6">
+                    ✨ Nova fase, nova faísca
+                </div>
+                <h2 class="text-6xl md:text-7xl font-bold leading-none tracking-[-2px]" style="font-family: 'Space Grotesk', sans-serif;">
+                    Descubra hobbies<br>que acendem sua vida
+                </h2>
+                <p class="mt-6 text-xl text-amber-100 max-w-lg">
+                    Teste rápido • Sugestões personalizadas • Desafios de 7 dias • Tudo com <span class="text-amber-300">emojis</span> e alegria!
+                </p>
+                
+                <div class="mt-10 flex flex-wrap gap-4">
+                    <button onclick="showTab(1)" 
+                            class="bg-white text-[#9C1234] hover:bg-amber-300 px-10 py-5 rounded-3xl text-xl font-semibold flex items-center gap-3 shadow-xl shadow-[#9C1234]/30">
+                        <span class="text-3xl">🧪</span>
+                        Fazer o Teste agora
+                    </button>
+                    
+                    <button onclick="showTab(2)" 
+                            class="border-2 border-white/70 hover:border-amber-300 px-8 py-5 rounded-3xl text-xl font-medium flex items-center gap-3">
+                        Ver hobbies grátis 🎟️
+                    </button>
+                </div>
+
+                <div class="mt-8 flex items-center gap-8 text-sm">
+                    <div class="flex items-center gap-2">
+                        <div class="text-3xl">⭐</div>
+                        <div>4.98 • <span class="text-amber-300">12.458 faíscas acesas</span></div>
+                    </div>
+                    <div class="h-6 w-px bg-white/30"></div>
+                    <div class="flex -space-x-4">
+                        <span class="text-4xl">🎨</span>
+                        <span class="text-4xl">⚽</span>
+                        <span class="text-4xl">🎸</span>
+                        <span class="text-4xl">🌱</span>
+                    </div>
+                    <p class="text-amber-100">+15 hobbies com emojis esperando por você</p>
+                </div>
+            </div>
+
+            <!-- Ilustração do logo grande -->
+            <div class="flex justify-center">
+                <div class="relative">
+                    <svg class="w-80 h-80 drop-shadow-2xl" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M60 20 Q35 45 35 75 Q35 95 50 105 L70 105 Q85 95 85 75 Q85 45 60 20Z" fill="#FFDD57" stroke="#fff" stroke-width="12"/>
+                        <rect x="48" y="105" width="24" height="12" rx="3" fill="#0A2540"/>
+                        <path d="M45 25 L55 8 L65 25 L75 18 L68 32 L80 35 L60 40 L55 55 L52 38 Z" fill="#FF4500"/>
+                        <circle cx="48" cy="70" r="8" fill="#fff" opacity="0.3"/>
+                        <circle cx="72" cy="70" r="8" fill="#fff" opacity="0.3"/>
+                    </svg>
+                    <div class="absolute -top-6 -right-6 bg-white text-[#9C1234] text-6xl w-20 h-20 rounded-3xl flex items-center justify-center shadow-2xl rotate-12">🔥</div>
+                    <div class="absolute -bottom-4 -left-8 bg-white text-[#0A2540] text-5xl w-16 h-16 rounded-3xl flex items-center justify-center shadow-2xl -rotate-12">🎨</div>
+                    <div class="absolute top-12 right-8 bg-amber-300 text-black text-4xl w-12 h-12 rounded-2xl flex items-center justify-center shadow-xl">⚽</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL COM ABAS -->
+    <div class="max-w-7xl mx-auto px-6 pb-24">
+        
+        <!-- TAB 0: INÍCIO -->
+        <div id="content-0" class="tab-content">
+            <div class="grid md:grid-cols-3 gap-6">
+                <!-- Propósito -->
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8">
+                    <h3 class="text-amber-300 text-2xl font-semibold mb-3">🌟 Nosso propósito</h3>
+                    <p class="text-xl leading-tight">Um app motivador para quem quer sair da rotina, se reinventar ou simplesmente ter mais prazer no dia a dia. Teste de perfil + ideias práticas + desafios curtos sem pressão.</p>
+                    <div class="mt-6 text-sm flex items-center gap-2 text-amber-100">
+                        <span class="px-3 py-1 bg-white/20 rounded-3xl">Autoconhecimento</span>
+                        <span class="px-3 py-1 bg-white/20 rounded-3xl">Novas fases da vida</span>
+                        <span class="px-3 py-1 bg-white/20 rounded-3xl">Prazer diário</span>
+                    </div>
+                </div>
+                
+                <!-- Funcionalidades rápidas -->
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8">
+                    <h3 class="text-2xl font-semibold mb-6">🚀 O que você encontra aqui</h3>
+                    <ul class="space-y-6">
+                        <li class="flex gap-4"><span class="text-3xl">🧪</span> <div><strong>Questionário de 6 perguntas</strong><br><span class="text-amber-100">Estilo de vida, tempo e orçamento</span></div></li>
+                        <li class="flex gap-4"><span class="text-3xl">🎁</span> <div><strong>Hobbies grátis</strong><br><span class="text-amber-100">Filtro especial só para atividades 100% gratuitas</span></div></li>
+                        <li class="flex gap-4"><span class="text-3xl">📅</span> <div><strong>Desafio de 7 dias</strong><br><span class="text-amber-100">Experimente 3 hobbies diferentes</span></div></li>
+                        <li class="flex gap-4"><span class="text-3xl">📸</span> <div><strong>Diário de progresso</strong><br><span class="text-amber-100">Fotos, humor e tempo gasto</span></div></li>
+                    </ul>
+                </div>
+                
+                <!-- Modo offline -->
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 text-3xl mb-4">📴 <span class="font-bold">Modo offline disponível</span></div>
+                        <p class="text-lg">Mesmo sem internet você recebe sugestões básicas e pode registrar seu progresso no diário.</p>
+                    </div>
+                    <div class="text-amber-300 text-sm font-medium flex items-center gap-2 mt-8">
+                        <span class="animate-pulse">●</span> Notificações motivacionais leves ativadas
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 1: TESTE (QUIZZ) -->
+        <div id="content-1" class="tab-content hidden">
+            <div class="max-w-2xl mx-auto">
+                <div id="quiz-container" class="bg-white/10 backdrop-blur-2xl rounded-3xl p-10 shadow-2xl">
+                    
+                    <!-- Cabeçalho do quiz -->
+                    <div class="flex justify-between items-center mb-8">
+                        <h3 class="text-3xl font-semibold flex items-center gap-3"><span>🧪</span> Descubra sua faísca</h3>
+                        <div id="progress" class="text-sm font-medium bg-white/20 px-5 py-2 rounded-3xl">1 de 6</div>
+                    </div>
+                    
+                    <!-- Pergunta atual -->
+                    <div id="question-area" class="question-container min-h-[280px]">
+                        <!-- JS preenche aqui -->
+                    </div>
+                    
+                    <!-- Botões de navegação -->
+                    <div class="flex justify-between mt-8">
+                        <button onclick="prevQuestion()" id="btn-prev" 
+                                class="px-8 py-4 text-lg font-medium flex items-center gap-2 opacity-50 cursor-not-allowed">
+                            ← Voltar
+                        </button>
+                        <button onclick="nextQuestion()" id="btn-next"
+                                class="bg-amber-300 hover:bg-amber-400 text-[#0A2540] px-10 py-4 text-lg font-semibold rounded-3xl flex items-center gap-3">
+                            Próxima <span class="text-2xl">→</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- RESULTADO DO QUIZZ (aparece depois do fim) -->
+                <div id="result-screen" class="hidden result-glow bg-gradient-to-br from-amber-300 to-yellow-300 text-[#0A2540] rounded-3xl p-10 shadow-2xl">
+                    <div class="text-center">
+                        <div class="text-7xl mb-4">🔥</div>
+                        <h2 id="result-title" class="text-4xl font-bold mb-2">Sua faísca acendeu!</h2>
+                        <p id="result-subtitle" class="text-2xl text-[#9C1234] mb-8">Você é uma pessoa criativa com pouco tempo e orçamento baixo</p>
+                        
+                        <div class="bg-white/90 text-black rounded-3xl p-8 mb-8">
+                            <h4 class="font-semibold text-lg mb-4 flex items-center gap-2">🎯 Hobbies personalizados para você</h4>
+                            <div id="suggested-hobbies" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                <!-- Preenchido por JS -->
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-4 justify-center">
+                            <button onclick="restartQuiz()" 
+                                    class="px-8 py-4 rounded-3xl border-2 border-[#9C1234] text-[#9C1234] font-medium">Fazer teste novamente</button>
+                            <button onclick="showTab(2)" 
+                                    class="px-10 py-4 bg-[#9C1234] text-white rounded-3xl font-semibold">Ver todos os hobbies</button>
+                        </div>
+                        
+                        <!-- Desafio da semana no resultado -->
+                        <div class="mt-10 border-t border-[#9C1234]/30 pt-8">
+                            <p class="text-[#9C1234] font-medium mb-3">📅 Seu Desafio da Semana: Experimente 3 hobbies diferentes!</p>
+                            <div id="week-challenge" class="flex gap-4 justify-center">
+                                <!-- JS preenche 3 cards -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: HOBBIES -->
+        <div id="content-2" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-4xl font-bold">Todos os hobbies com emojis</h2>
+                
+                <!-- Filtro de hobbies grátis -->
+                <div onclick="toggleFreeFilter()" id="free-filter-btn"
+                     class="flex items-center gap-3 bg-white/10 hover:bg-amber-300 hover:text-[#0A2540] px-6 py-3 rounded-3xl cursor-pointer font-medium text-lg">
+                    <span id="free-icon">🎟️</span>
+                    <span id="free-text">Mostrar só hobbies GRÁTIS</span>
+                </div>
+            </div>
+            
+            <div id="hobbies-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Preenchido por JS -->
+            </div>
+        </div>
+
+        <!-- TAB 3: DESAFIO DA SEMANA -->
+        <div id="content-3" class="tab-content hidden">
+            <div class="bg-white/10 backdrop-blur-2xl rounded-3xl p-8">
+                <h2 class="text-4xl font-bold mb-2">📅 Experimente na Semana</h2>
+                <p class="text-amber-100 mb-8">Escolha 3 hobbies e marque seu progresso durante 7 dias. Sem pressão, só faísca!</p>
+                
+                <div class="grid grid-cols-7 gap-4 mb-12" id="calendar">
+                    <!-- JS cria os 7 dias -->
+                </div>
+                
+                <div class="flex justify-center">
+                    <button onclick="startChallenge()" 
+                            class="px-12 py-6 bg-gradient-to-r from-amber-300 to-yellow-400 text-[#0A2540] text-2xl font-bold rounded-3xl flex items-center gap-4">
+                        Iniciar meu desafio de 7 dias 🔥
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: DIÁRIO -->
+        <div id="content-4" class="tab-content hidden">
+            <div class="max-w-2xl mx-auto bg-white/10 backdrop-blur-2xl rounded-3xl p-10">
+                <h2 class="text-4xl font-bold mb-6">📖 Seu Diário de Progresso</h2>
+                <p class="mb-8">Registre fotos, humor antes/depois e tempo gasto em cada hobby.</p>
+                
+                <div class="space-y-6">
+                    <div class="bg-white/10 rounded-3xl p-6 flex gap-6">
+                        <div class="flex-1">
+                            <p class="text-sm text-amber-300">Hoje • Pintura 🎨</p>
+                            <textarea placeholder="Como foi sua experiência? Humor antes/depois..." 
+                                      class="w-full bg-transparent border border-white/30 focus:border-amber-300 rounded-2xl p-4 text-white mt-3 h-28 resize-y"></textarea>
+                        </div>
+                        <div>
+                            <div class="text-center">
+                                <div class="text-5xl mb-2">😊</div>
+                                <input type="range" min="1" max="5" value="4" class="accent-amber-300 w-40">
+                                <p class="text-xs mt-2">Humor depois</p>
+                            </div>
+                            <div class="mt-6 text-center">
+                                <p class="text-sm mb-1">Tempo gasto</p>
+                                <div class="flex items-baseline justify-center gap-1 text-4xl font-mono">1h <span class="text-2xl text-amber-100">45</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="saveDiaryEntry()" 
+                            class="w-full py-5 bg-amber-300 text-[#0A2540] font-semibold text-xl rounded-3xl">Salvar entrada no diário 📸</button>
+                </div>
+                
+                <p class="text-center text-xs text-amber-100 mt-8">• Modo offline: todas as entradas ficam salvas no seu celular</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-black/40 py-8 text-center text-sm text-amber-100">
+        HobbySpark © 2026 • Feito com ❤️ para quem quer acender novas faíscas
+        <div class="mt-3 text-xs opacity-60">Design clean • Cores alegres • Modo escuro ativado</div>
+    </footer>
+
+    <script>
+        // Configuração Tailwind
+        function initializeTailwind() {
+            return {
+                config(userConfig = {}) {
+                    return {
+                        configUser: userConfig,
+                        theme: {
+                            extend: {
+                                colors: {
+                                    primary: '#9C1234',
+                                    'dark-blue': '#0A2540'
+                                }
+                            }
+                        }
+                    }
+                },
+                theme(userConfig = {}) {
+                    return {
+                        ...this.defaultTheme(),
+                        ...userConfig,
+                    }
+                },
+                defaultTheme() {
+                    return {
+                        extend: {},
+                    }
+                },
+            }
+        }
+        
+        // Dados dos hobbies (com emojis)
+        const allHobbies = [
+            {
+                id: 1,
+                nome: "Pintura Acrílica",
+                emoji: "🎨",
+                desc: "Libere sua criatividade pintando telas com cores vibrantes. Comece com um kit básico.",
+                nivel: "Iniciante",
+                custo: "Baixo",
+                gratis: true,
+                duracao: "medio",
+                tipo: "criativo",
+                ambiente: "indoor",
+                social: "solo"
+            },
+            {
+                id: 2,
+                nome: "Futebol Casual",
+                emoji: "⚽",
+                desc: "Jogue com amigos ou sozinho. Movimento, diversão e endorfina garantidos.",
+                nivel: "Iniciante",
+                custo: "Grátis",
+                gratis: true,
+                duracao: "medio",
+                tipo: "fisico",
+                ambiente: "outdoor",
+                social: "grupo"
+            },
+            {
+                id: 3,
+                nome: "Aprender Violão",
+                emoji: "🎸",
+                desc: "Toque suas músicas favoritas. Apps grátis ensinam do zero.",
+                nivel: "Iniciante",
+                custo: "Baixo",
+                gratis: false,
+                duracao: "longo",
+                tipo: "criativo",
+                ambiente: "indoor",
+                social: "solo"
+            },
+            {
+                id: 4,
+                nome: "Jardinagem em Casa",
+                emoji: "🌱",
+                desc: "Cuide de plantas e crie seu próprio cantinho verde.",
+                nivel: "Iniciante",
+                custo: "Baixo",
+                gratis: true,
+                duracao: "curto",
+                tipo: "mental",
+                ambiente: "ambos",
+                social: "solo"
+            },
+            {
+                id: 5,
+                nome: "Yoga para Iniciantes",
+                emoji: "🧘",
+                desc: "Melhore o corpo e a mente com vídeos gratuitos no celular.",
+                nivel: "Iniciante",
+                custo: "Grátis",
+                gratis: true,
+                duracao: "curto",
+                tipo: "fisico",
+                ambiente: "indoor",
+                social: "solo"
+            },
+            {
+                id: 6,
+                nome: "Cozinha Criativa",
+                emoji: "🍳",
+                desc: "Experimente receitas novas usando o que já tem na geladeira.",
+                nivel: "Iniciante",
+                custo: "Baixo",
+                gratis: true,
+                duracao: "medio",
+                tipo: "criativo",
+                ambiente: "indoor",
+                social: "solo"
+            },
+            {
+                id: 7,
+                nome: "Fotografia com Celular",
+                emoji: "📸",
+                desc: "Capture a beleza do dia a dia. Edite direto no celular.",
+                nivel: "Iniciante",
+                custo: "Grátis",
+                gratis: true,
+                duracao: "curto",
+                tipo: "criativo",
+                ambiente: "outdoor",
+                social: "solo"
+            },
+            {
+                id: 8,
+                nome: "Escrita Criativa",
+                emoji: "✍️",
+                desc: "Escreva contos, poemas ou apenas seu diário do dia.",
+                nivel: "Iniciante",
+                custo: "Grátis",
+                gratis: true,
+                duracao: "curto",
+                tipo: "criativo",
+                ambiente: "indoor",
+                social: "solo"
+            },
+            {
+                id: 9,
+                nome: "Ciclismo Urbano",
+                emoji: "🚲",
+                desc: "Explore a cidade pedalando e respirando ar puro.",
+                nivel: "Intermediário",
+                custo: "Baixo",
+                gratis: false,
+                duracao: "medio",
+                tipo: "fisico",
+                ambiente: "outdoor",
+                social: "solo"
+            },
+            {
+                id: 10,
+                nome: "Crochê Relaxante",
+                emoji: "🧶",
+                desc: "Crie cachecóis, amigurumis e peças únicas.",
+                nivel: "Iniciante",
+                custo: "Baixo",
+                gratis: false,
+                duracao: "medio",
+                tipo: "criativo",
+                ambiente: "indoor",
+                social: "solo"
+            },
+            {
+                id: 11,
+                nome: "Karaokê em Casa",
+                emoji: "🎤",
+                desc: "Cante alto suas músicas favoritas com apps gratuitos.",
+                nivel: "Iniciante",
+                custo: "Grátis",
+                gratis: true,
+                duracao: "curto",
+                tipo: "criativo",
+                ambiente: "indoor",
+                social: "flex"
+            },
+            {
+                id: 12,
+                nome: "Caminhadas e Trilhas",
+                emoji: "🥾",
+                desc: "Conecte-se com a natureza em passeios leves.",
+                nivel: "Iniciante",
+                custo: "Grátis",
+                gratis: true,
+                duracao: "medio",
+                tipo: "fisico",
+                ambiente: "outdoor",
+                social: "solo"
+            },
+            {
+                id: 13,
+                nome: "Jogos de Tabuleiro",
+                emoji: "🎲",
+                desc: "Diversão com a família ou amigos. Muitos jogos grátis digitais.",
+                nivel: "Iniciante",
+                custo: "Baixo",
+                gratis: true,
+                duracao: "medio",
+                tipo: "mental",
+                ambiente: "indoor",
+                social: "grupo"
+            },
+            {
+                id: 14,
+                nome: "Meditação Guiada",
+                emoji: "🧘‍♂️",
+                desc: "Encontre paz interior com apps e áudios gratuitos.",
+                nivel: "Iniciante",
+                custo: "Grátis",
+                gratis: true,
+                duracao: "curto",
+                tipo: "mental",
+                ambiente: "indoor",
+                social: "solo"
+            }
+        ]
+        
+        // Perguntas do quizz
+        let questions = [
+            {
+                id: 1,
+                key: "tempo",
+                pergunta: "Quanto tempo livre você tem por semana para um novo hobby?",
+                opcoes: [
+                    { text: "Pouco (menos de 3 horas)", valor: "curto" },
+                    { text: "Médio (3 a 7 horas)", valor: "medio" },
+                    { text: "Bastante (mais de 7 horas)", valor: "longo" }
+                ]
+            },
+            {
+                id: 2,
+                key: "orcamento",
+                pergunta: "Qual é o seu orçamento mensal para hobbies?",
+                opcoes: [
+                    { text: "Nenhum (quero só opções grátis)", valor: "nenhum" },
+                    { text: "Baixo (até R$ 50)", valor: "baixo" },
+                    { text: "Médio (R$ 50 a R$ 200)", valor: "medio" },
+                    { text: "Alto (acima de R$ 200)", valor: "alto" }
+                ]
+            },
+            {
+                id: 3,
+                key: "tipo",
+                pergunta: "Qual tipo de atividade mais te atrai?",
+                opcoes: [
+                    { text: "Criativas (arte, música, escrita)", valor: "criativo" },
+                    { text: "Físicas (esporte, movimento)", valor: "fisico" },
+                    { text: "Mentais / Relaxantes", valor: "mental" }
+                ]
+            },
+            {
+                id: 4,
+                key: "ambiente",
+                pergunta: "Prefere atividades dentro de casa ou ao ar livre?",
+                opcoes: [
+                    { text: "Dentro de casa", valor: "indoor" },
+                    { text: "Ao ar livre", valor: "outdoor" },
+                    { text: "Tanto faz", valor: "ambos" }
+                ]
+            },
+            {
+                id: 5,
+                key: "social",
+                pergunta: "Prefere fazer sozinho ou com outras pessoas?",
+                opcoes: [
+                    { text: "Sozinho(a)", valor: "solo" },
+                    { text: "Em grupo", valor: "grupo" },
+                    { text: "Tanto faz", valor: "flex" }
+                ]
+            },
+            {
+                id: 6,
+                key: "motivacao",
+                pergunta: "O que mais te motiva agora?",
+                opcoes: [
+                    { text: "Sair da rotina e relaxar", valor: "relax" },
+                    { text: "Aprender algo novo", valor: "aprender" },
+                    { text: "Conectar com outras pessoas", valor: "conectar" }
+                ]
+            }
+        ]
+        
+        // Estado do quiz
+        let currentQuestionIndex = 0
+        let userAnswers = {}
+        
+        // Variáveis globais
+        let isFreeFilterActive = false
+        
+        // Renderiza uma pergunta
+        function renderQuestion() {
+            const container = document.getElementById("question-area")
+            const q = questions[currentQuestionIndex]
+            
+            let html = `
+                <div class="text-xl font-medium mb-8">${q.pergunta}</div>
+                <div class="space-y-4">
+            `
+            q.opcoes.forEach((op, i) => {
+                const isSelected = userAnswers[q.key] === op.valor
+                html += `
+                    <div onclick="selectOption('${q.key}', '${op.valor}')" 
+                         class="cursor-pointer flex items-center justify-between px-8 py-6 rounded-3xl border-2 ${isSelected ? 'border-amber-300 bg-amber-300/10' : 'border-white/30 hover:border-white/60'}">
+                        <span class="text-xl">${op.text}</span>
+                        ${isSelected ? '<span class="text-4xl">✅</span>' : ''}
+                    </div>
+                `
+            })
+            html += `</div>`
+            
+            container.innerHTML = html
+            
+            // Atualiza progresso
+            document.getElementById("progress").innerHTML = `
+                ${currentQuestionIndex + 1} de ${questions.length}
+                <div class="h-2 bg-white/20 rounded-full mt-3">
+                    <div class="h-2 bg-amber-300 rounded-full" style="width: ${(currentQuestionIndex + 1) / questions.length * 100}%"></div>
+                </div>
+            `
+            
+            // Botão voltar
+            const btnPrev = document.getElementById("btn-prev")
+            btnPrev.classList.toggle("opacity-50", currentQuestionIndex === 0)
+            btnPrev.classList.toggle("cursor-not-allowed", currentQuestionIndex === 0)
+            btnPrev.disabled = currentQuestionIndex === 0
+        }
+        
+        // Seleciona resposta
+        function selectOption(key, valor) {
+            userAnswers[key] = valor
+            // Avança automaticamente após 400ms
+            setTimeout(() => {
+                if (currentQuestionIndex < questions.length - 1) {
+                    currentQuestionIndex++
+                    renderQuestion()
+                } else {
+                    finishQuiz()
+                }
+            }, 420)
+        }
+        
+        function nextQuestion() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++
+                renderQuestion()
+            } else {
+                finishQuiz()
+            }
+        }
+        
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--
+                renderQuestion()
+            }
+        }
+        
+        // Finaliza o quiz e mostra resultado
+        function finishQuiz() {
+            document.getElementById("quiz-container").classList.add("hidden")
+            const resultScreen = document.getElementById("result-screen")
+            resultScreen.classList.remove("hidden")
+            
+            // Texto personalizado simples
+            let perfil = ""
+            if (userAnswers.orcamento === "nenhum" || userAnswers.orcamento === "baixo") {
+                perfil = "criativa com orçamento baixo"
+            } else if (userAnswers.tipo === "fisico") {
+                perfil = "ativa e em movimento"
+            } else {
+                perfil = "criativa e relaxada"
+            }
+            
+            document.getElementById("result-subtitle").innerHTML = `Você é uma pessoa <span class="font-bold">${perfil}</span>`
+            
+            // Sugestões personalizadas
+            const filtered = getPersonalizedHobbies()
+            const container = document.getElementById("suggested-hobbies")
+            container.innerHTML = ""
+            
+            filtered.forEach(hobby => {
+                const cardHTML = `
+                    <div onclick="showHobbyDetail(${hobby.id})" class="bg-white rounded-3xl p-4 text-[#0A2540] cursor-pointer hover:scale-105">
+                        <div class="text-5xl mb-2">${hobby.emoji}</div>
+                        <div class="font-semibold">${hobby.nome}</div>
+                        <div class="text-xs text-[#9C1234]">${hobby.nivel} • ${hobby.custo}</div>
+                        <p class="text-sm line-clamp-2 mt-1">${hobby.desc}</p>
+                        ${hobby.gratis ? '<span class="inline-block mt-3 text-xs bg-green-100 text-green-700 px-3 py-1 rounded-2xl">GRÁTIS</span>' : ''}
+                    </div>
+                `
+                container.innerHTML += cardHTML
+            })
+            
+            // Desafio da semana (3 hobbies aleatórios dos sugeridos)
+            const challengeContainer = document.getElementById("week-challenge")
+            challengeContainer.innerHTML = ""
+            const three = filtered.slice(0, 3)
+            three.forEach(h => {
+                challengeContainer.innerHTML += `
+                    <div class="text-center bg-white/80 text-[#0A2540] rounded-3xl px-5 py-4 w-28">
+                        <div class="text-4xl">${h.emoji}</div>
+                        <p class="text-xs font-medium mt-2 leading-tight">${h.nome}</p>
+                    </div>
+                `
+            })
+        }
+        
+        // Filtra hobbies personalizados
+        function getPersonalizedHobbies() {
+            let filtered = allHobbies.filter(hobby => {
+                let score = 0
+                
+                // Tempo
+                if (userAnswers.tempo && hobby.duracao === userAnswers.tempo) score += 3
+                
+                // Orçamento
+                if (userAnswers.orcamento === "nenhum" && hobby.gratis) score += 4
+                else if (userAnswers.orcamento === "baixo" && (hobby.gratis || hobby.custo === "Baixo" || hobby.custo === "Grátis")) score += 3
+                
+                // Tipo
+                if (userAnswers.tipo && hobby.tipo === userAnswers.tipo) score += 3
+                
+                // Ambiente
+                if (userAnswers.ambiente && (hobby.ambiente === userAnswers.ambiente || hobby.ambiente === "ambos")) score += 2
+                
+                // Social
+                if (userAnswers.social && (hobby.social === userAnswers.social || hobby.social === "flex")) score += 1
+                
+                return score >= 4
+            })
+            
+            // Se não achar o suficiente, retorna 8 hobbies (priorizando grátis)
+            if (filtered.length < 5) {
+                filtered = allHobbies.filter(h => h.gratis).slice(0, 8)
+            }
+            
+            return filtered
+        }
+        
+        // Reinicia o quiz
+        function restartQuiz() {
+            currentQuestionIndex = 0
+            userAnswers = {}
+            document.getElementById("quiz-container").classList.remove("hidden")
+            document.getElementById("result-screen").classList.add("hidden")
+            renderQuestion()
+        }
+        
+        // Renderiza todos os hobbies na aba Hobbies
+        function renderHobbies() {
+            const container = document.getElementById("hobbies-grid")
+            container.innerHTML = ""
+            
+            let hobbiesToShow = allHobbies
+            
+            if (isFreeFilterActive) {
+                hobbiesToShow = allHobbies.filter(h => h.gratis)
+            }
+            
+            hobbiesToShow.forEach(hobby => {
+                const card = document.createElement("div")
+                card.className = "card-hover bg-white/10 backdrop-blur-xl rounded-3xl p-6 cursor-pointer hover:bg-white/20"
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="text-6xl">${hobby.emoji}</div>
+                        ${hobby.gratis ? `<span class="px-4 py-1 text-xs font-bold bg-green-400 text-white rounded-3xl flex items-center">GRÁTIS</span>` : ''}
+                    </div>
+                    <h4 class="text-2xl font-semibold mt-6">${hobby.nome}</h4>
+                    <p class="text-amber-100 mt-2 text-sm line-clamp-3">${hobby.desc}</p>
+                    <div class="mt-6 flex gap-3 text-xs">
+                        <span class="px-4 py-2 bg-white/10 rounded-3xl">${hobby.nivel}</span>
+                        <span class="px-4 py-2 bg-white/10 rounded-3xl">${hobby.custo}</span>
+                    </div>
+                `
+                card.onclick = () => showHobbyDetail(hobby.id)
+                container.appendChild(card)
+            })
+            
+            if (hobbiesToShow.length === 0) {
+                container.innerHTML = `<p class="col-span-full text-center py-12 text-amber-100">Nenhum hobby grátis encontrado no momento... mas todos são acessíveis! 🎟️</p>`
+            }
+        }
+        
+        // Mostra detalhes do hobby em modal
+        function showHobbyDetail(id) {
+            const hobby = allHobbies.find(h => h.id === id)
+            if (!hobby) return
+            
+            const modalHTML = `
+            <div onclick="if(event.target.id === 'modal-bg')hideModal()" id="modal-bg" class="fixed inset-0 bg-black/70 flex items-center justify-center z-[9999]">
+                <div onclick="event.stopImmediatePropagation()" class="bg-white text-[#0A2540] max-w-lg w-full mx-4 rounded-3xl p-8">
+                    <div class="flex justify-between">
+                        <div class="text-7xl">${hobby.emoji}</div>
+                        ${hobby.gratis ? `<span class="text-green-600 text-sm font-bold bg-green-100 px-6 h-fit rounded-3xl py-2">100% GRÁTIS</span>` : ''}
+                    </div>
+                    <h3 class="text-4xl font-bold mt-4">${hobby.nome}</h3>
+                    <p class="text-lg mt-3">${hobby.desc}</p>
+                    
+                    <div class="grid grid-cols-3 gap-4 my-8">
+                        <div class="text-center">
+                            <div class="text-xs text-gray-500">NÍVEL</div>
+                            <div class="font-semibold">${hobby.nivel}</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-xs text-gray-500">CUSTO</div>
+                            <div class="font-semibold">${hobby.custo}</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-xs text-gray-500">DURAÇÃO</div>
+                            <div class="font-semibold">${hobby.duracao === "curto" ? "Rápido" : hobby.duracao === "medio" ? "Médio" : "Longo"}</div>
+                        </div>
+                    </div>
+                    
+                    <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(hobby.nome)}" target="_blank" 
+                       class="block text-center bg-[#9C1234] text-white py-5 rounded-3xl text-xl font-semibold">Buscar tutoriais no YouTube →</a>
+                    
+                    <button onclick="hideModal()" class="mt-6 w-full py-4 text-gray-400">Fechar</button>
+                </div>
+            </div>`
+            
+            const modal = document.createElement("div")
+            modal.innerHTML = modalHTML
+            document.body.appendChild(modal)
+        }
+        
+        function hideModal() {
+            const modals = document.querySelectorAll("#modal-bg")
+            modals.forEach(m => m.remove())
+        }
+        
+        // Alterna filtro grátis
+        function toggleFreeFilter() {
+            isFreeFilterActive = !isFreeFilterActive
+            const btn = document.getElementById("free-filter-btn")
+            const text = document.getElementById("free-text")
+            const icon = document.getElementById("free-icon")
+            
+            if (isFreeFilterActive) {
+                btn.classList.add("!bg-amber-300", "!text-[#0A2540]")
+                text.textContent = "Mostrar TODOS"
+                icon.textContent = "🔥"
+            } else {
+                btn.classList.remove("!bg-amber-300", "!text-[#0A2540]")
+                text.textContent = "Mostrar só hobbies GRÁTIS"
+                icon.textContent = "🎟️"
+            }
+            
+            renderHobbies()
+        }
+        
+        // Alterna modo escuro / claro (demo)
+        function toggleDarkMode() {
+            const body = document.body
+            if (body.style.backgroundImage.includes("from-[#9C1234]")) {
+                body.style.background = "linear-gradient(135deg, #f8f1e3, #e3f0f8)"
+                body.style.color = "#111"
+                alert("🌞 Modo claro ativado! (demo – na versão real o app tem tema alegre claro)")
+            } else {
+                body.style.background = "linear-gradient(135deg, #9C1234, #0A2540)"
+                body.style.color = "white"
+                alert("🌙 Modo escuro restaurado!")
+            }
+        }
+        
+        // Modo offline
+        function toggleOffline() {
+            const dot = document.getElementById("offline-dot")
+            const text = document.getElementById("offline-text")
+            
+            if (text.textContent === "Online") {
+                dot.classList.remove("bg-green-400")
+                dot.classList.add("bg-amber-300")
+                text.textContent = "Offline"
+                alert("📴 Modo offline ativado! Sugestões básicas continuam disponíveis.")
+            } else {
+                dot.classList.add("bg-green-400")
+                dot.classList.remove("bg-amber-300")
+                text.textContent = "Online"
+            }
+        }
+        
+        // Renderiza o calendário do desafio
+        function renderCalendar() {
+            const container = document.getElementById("calendar")
+            container.innerHTML = ""
+            for (let i = 1; i <= 7; i++) {
+                const day = document.createElement("div")
+                day.className = "bg-white/10 text-center rounded-3xl py-6 cursor-pointer hover:bg-amber-300 hover:text-[#0A2540]"
+                day.innerHTML = `
+                    <div class="text-xs font-medium">Dia ${i}</div>
+                    <div class="text-5xl mt-4">🔥</div>
+                    <div class="text-xs mt-3">Marcar progresso</div>
+                `
+                container.appendChild(day)
+            }
+        }
+        
+        function startChallenge() {
+            alert("🎉 Desafio iniciado! Você recebeu 3 hobbies no seu resultado do teste. Volte ao diário todos os dias para registrar sua jornada!")
+            showTab(4)
+        }
+        
+        function saveDiaryEntry() {
+            alert("✅ Entrada salva no seu diário! (No app real isso ficaria salvo offline)")
+        }
+        
+        // Troca de abas
+        function showTab(tabIndex) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"))
+            document.getElementById(`content-${tabIndex}`).classList.remove("hidden")
+            
+            // Atualiza tab ativa
+            document.querySelectorAll("nav button").forEach((btn, i) => {
+                if (i === tabIndex) btn.classList.add("tab-active")
+                else btn.classList.remove("tab-active")
+            })
+            
+            // Renderizações específicas
+            if (tabIndex === 2) renderHobbies()
+            if (tabIndex === 3) renderCalendar()
+        }
+        
+        // Inicialização da página
+        window.onload = function () {
+            initializeTailwind()
+            // Inicia na aba Início
+            showTab(0)
+            // Renderiza hobbies na primeira vez
+            renderHobbies()
+            // Renderiza a primeira pergunta do quiz (caso o usuário clique direto)
+            // Mas só renderiza quando a aba for aberta
+            console.log('%c✅ Página HobbySpark carregada com sucesso! Totalmente interativa.', 'background:#FFDD57;color:#0A2540;font-size:13px;padding:2px 6px;border-radius:2px')
+        }
+    </script>
+</body>
+</html>
